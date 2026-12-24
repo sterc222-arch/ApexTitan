@@ -6,7 +6,7 @@ source.dir = .
 source.include_exts = py,png,jpg,jpeg,wav,ogg,mp3,ttf,txt,json
 version = 1.0
 
-requirements = python3==3.10.12,hostpython3==3.10.12,sdl2,sdl2_image,sdl2_mixer,sdl2_ttf,pyjnius==1.5.0,pygame
+requirements = python3==3.10.12,hostpython3==3.10.12,sdl2,sdl2_image,sdl2_mixer,sdl2_ttf,pyjnius,pygame
 
 orientation = portrait
 fullscreen = 1
