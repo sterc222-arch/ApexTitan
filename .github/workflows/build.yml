@@ -56,16 +56,22 @@ jobs:
             libncursesw5-dev \
             libtinfo6 \
             unzip \
-            zip
+            zip \
+            aidl
 
       - name: Install Buildozer and Cython
         run: |
           pip install --upgrade pip
           pip install buildozer cython==0.29.36
 
+      - name: Pre-install Android SDK Build-Tools (Fix 38.0.0rc2 bug)
+        run: |
+          mkdir -p ~/.buildozer/android/platform/android-sdk/build-tools/34.0.0
+          ln -s $(which aidl) ~/.buildozer/android/platform/android-sdk/build-tools/34.0.0/aidl
+
       - name: Build with Buildozer
         run: |
-          yes | buildozer -v android debug
+          buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
