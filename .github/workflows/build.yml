@@ -64,8 +64,15 @@ jobs:
       - name: Patch and Install Buildozer
         run: |
           pip install --upgrade pip
-          sed -i 's/build-tools;{}".format(build_tools_version)/build-tools;34.0.0"/g' buildozer-src/buildozer/targets/android.py
-          sed -i 's/f"build-tools;{build_tools_version}"/"build-tools;34.0.0"/g' buildozer-src/buildozer/targets/android.py
+          python3 -c '
+          p = "buildozer-src/buildozer/targets/android.py"
+          txt = open(p).read()
+          import re
+          txt = re.sub(r"build-tools;[^\"\x27\s\)]+", "build-tools;34.0.0", txt)
+          txt = txt.replace("build-tools;{}", "build-tools;34.0.0")
+          open(p, "w").write(txt)
+          '
+          grep "build-tools;" buildozer-src/buildozer/targets/android.py
           pip install ./buildozer-src cython==0.29.36
           rm -rf ./buildozer-src
 
