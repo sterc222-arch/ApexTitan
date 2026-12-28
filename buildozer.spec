@@ -1,27 +1,33 @@
 [app]
-title = ApexTitan
-package.name = apextitan
-package.domain = org.sterc222
+
+# Osnovni podaci o aplikaciji (prilagodite po želji)
+title = Moja Aplikacija
+package.name = mojaaplikacija
+package.domain = org.test
+
+# Izvorni kod
 source.dir = .
-source.include_exts = py,png,jpg,jpeg,wav,ogg,mp3,ttf,txt,json
-version = 1.0
+source.include_exts = py,png,jpg,kv,atlas,json,ttf
 
-requirements = python3==3.10.12,hostpython3==3.10.12,sdl2,sdl2_image,sdl2_mixer,sdl2_ttf,pyjnius,pygame
+# Verzija
+version = 0.1
 
+# Potrebne biblioteke (dodajte svoje ako ih koristite, npr. requests, pillow...)
+requirements = python3,kivy
+
+# Orijentacija ekrana (portrait, landscape ili all)
 orientation = portrait
-fullscreen = 1
+fullscreen = 0
 
-android.permissions = VIBRATE
+# --- ANDROID POSTAVKE (Ključno za rješavanje greške) ---
+android.permissions = INTERNET
 android.api = 33
 android.minapi = 21
 android.ndk = 25b
-android.archs = arm64-v8a
+android.build_tools_version = 33.0.2
 android.accept_sdk_license = True
+android.archs = arm64-v8a, armeabi-v7a
 android.allow_backup = True
-android.debug_artifact = apk
-
-p4a.branch = master
-p4a.bootstrap = sdl2
 
 [buildozer]
 log_level = 2
