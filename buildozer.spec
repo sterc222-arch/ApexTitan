@@ -1,35 +1,37 @@
 [app]
 
-# Osnovni podaci o aplikaciji (promijeni title i package.name ako želiš zasebnu aplikaciju na mobitelu)
-title = Moja Aplikacija
-package.name = mojaaplikacija
-package.domain = org.test
+# Podaci o igri
+title = Apex Titan
+package.name = apextitan
+package.domain = org.apextitan
 
-# Izvorni kod
+# Izvorni kod (tvoja igra je 100% proceduralna + opcionalni menu_bg.png)
 source.dir = .
-source.include_exts = py,png,jpg,kv,atlas,json,ttf
+source.include_exts = py,png,jpg,json
 
 # Verzija
-version = 0.1
+version = 1.0
 
-# Potrebne biblioteke (dodajte svoje ako ih koristite, npr. requests, pillow...)
-requirements = python3,kivy
+# Biblioteke koje tvoj main.py stvarno koristi (pygame + pyjnius za save i vibraciju)
+requirements = python3,pygame,pyjnius
 
-# Orijentacija ekrana (portrait, landscape ili all)
+# Portret i puni ekran
 orientation = portrait
-fullscreen = 0
+fullscreen = 1
 
 # --- ANDROID POSTAVKE ---
-android.permissions = INTERNET
+# VIBRATE je obavezno da rade 3 razine vibracije (haptics) na mobitelu!
+android.permissions = VIBRATE
 android.api = 36
 android.minapi = 24
 android.ndk = 29
 android.ndk_api = 24
 android.accept_sdk_license = True
-android.archs = arm64-v8a, armeabi-v7a
+android.archs = arm64-v8a
 android.allow_backup = True
 
-# Koristi develop granu gdje je popravljen pip/capture_logging bug
+# SDL2 bootstrap (omogućava Pygame + org.kivy.android.PythonActivity) i develop grana p4a
+p4a.bootstrap = sdl2
 p4a.branch = develop
 
 [buildozer]
