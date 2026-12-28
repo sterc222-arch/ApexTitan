@@ -36,17 +36,29 @@ jobs:
         run: |
           pip install --upgrade pip buildozer cython virtualenv
 
-      - name: Prepare & patch python-for-android for Pygame (Python 3.14 fix)
+      - name: Patch Buildozer (skip rc build-tools) & python-for-android (Pygame 2.6.1)
         run: |
           git clone --branch develop --depth 1 https://github.com/kivy/python-for-android.git /tmp/p4a
           python3 - <<'PY'
           import re
           from pathlib import Path
+          import buildozer.targets.android as _bta
+
+          # 0) Zakrpa za Buildozer: preskoči testne rc build-tools verzije (npr. 38.0.0rc2)
+          ap = Path(_bta.__file__)
+          atext = ap.read_text(encoding="utf-8")
+          old_bt = "latest_v_build_tools = sorted(available_v_build_tools)[-1]"
+          new_bt = "latest_v_build_tools = sorted([v for v in available_v_build_tools if not getattr(v, 'is_prerelease', False) and 'rc' not in str(v).lower()])[-1]"
+          if old_bt in atext:
+              ap.write_text(atext.replace(old_bt, new_bt, 1), encoding="utf-8")
+              print("Buildozer build-tools RC fix uspješno primijenjen!")
+          else:
+              print("UPOZORENJE: latest_v_build_tools linija nije pronađena.")
 
           recipe = Path("/tmp/p4a/pythonforandroid/recipes/pygame/__init__.py")
           text = recipe.read_text(encoding="utf-8")
 
-          # 1) Digni Pygame na 2.6.1 (bolja podrška za novi Python)
+          # 1) Digni Pygame na 2.6.1 (podrška za novi Python)
           text = re.sub(
               r'^([ \t]*version\s*=\s*)[\'"][^\'"]+[\'"]',
               r"\1'2.6.1'",
@@ -55,7 +67,7 @@ jobs:
               flags=re.MULTILINE,
           )
 
-          # 2) Ubacuje SIMD blitter patch (protiv rušenja na mobitelu) i isključuje _sdl2 (rješava longintrepr.h)
+          # 2) SIMD blitter patch + isključi _sdl2 (rješava longintrepr.h)
           m = re.search(
               r'^([ \t]*)(setup_template\s*=\s*open\(.*Setup\.Android\.SDL2\.in.*?\)\.read\(\))',
               text,
