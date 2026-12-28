@@ -13,7 +13,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Checkout Buildozer (latest master)
+      - name: Checkout Buildozer
         uses: actions/checkout@v4
         with:
           repository: kivy/buildozer
@@ -61,9 +61,11 @@ jobs:
             unzip \
             zip
 
-      - name: Install Buildozer and Cython
+      - name: Patch and Install Buildozer
         run: |
           pip install --upgrade pip
+          sed -i 's/build-tools;{}".format(build_tools_version)/build-tools;34.0.0"/g' buildozer-src/buildozer/targets/android.py
+          sed -i 's/f"build-tools;{build_tools_version}"/"build-tools;34.0.0"/g' buildozer-src/buildozer/targets/android.py
           pip install ./buildozer-src cython==0.29.36
           rm -rf ./buildozer-src
 
