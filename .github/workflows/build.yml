@@ -1,43 +1,28 @@
-import sys
-import pygame
+name: Build APK
 
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
-def main():
-    pygame.init()
-    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-    width, height = screen.get_size()
-    clock = pygame.time.Clock()
-    font = pygame.font.Font(None, 64)
-    tipka_nazad = getattr(pygame, "K_AC_BACK", None)
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    boja_pozadine = (30, 30, 40)
-    broj_dodira = 0
-    radi = True
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    while radi:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                radi = False
-            elif event.type == pygame.KEYDOWN and (
-                event.key == pygame.K_ESCAPE
-                or (tipka_nazad is not None and event.key == tipka_nazad)
-            ):
-                radi = False
-            elif event.type == pygame.MOUSEBUTTONDOWN:
-                broj_dodira += 1
-                boja_pozadine = (40, 90, 140) if broj_dodira % 2 else (30, 30, 40)
+      - name: Build with Buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with:
+          command: buildozer android debug
+          buildozer_version: stable
 
-        screen.fill(boja_pozadine)
-        tekst = font.render(f"Dodiri: {broj_dodira}", True, (255, 255, 255))
-        rect = tekst.get_rect(center=(width // 2, height // 2))
-        screen.blit(tekst, rect)
-
-        pygame.display.flip()
-        clock.tick(60)
-
-    pygame.quit()
-    sys.exit()
-
-
-if __name__ == "__main__":
-    main()
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: ${{ steps.buildozer.outputs.filename }}
