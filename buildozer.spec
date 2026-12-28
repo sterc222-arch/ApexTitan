@@ -19,6 +19,10 @@ requirements = python3,pygame,pyjnius
 orientation = portrait
 fullscreen = 1
 
+icon.filename = %(source.dir)s/icon.png
+presplash.filename = %(source.dir)s/presplash.png
+android.presplash_color = #14101c
+
 # --- ANDROID POSTAVKE ---
 # VIBRATE je obavezno da rade 3 razine vibracije (haptics) na mobitelu!
 android.permissions = VIBRATE
