@@ -13,6 +13,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Checkout Buildozer (latest master)
+        uses: actions/checkout@v4
+        with:
+          repository: kivy/buildozer
+          path: buildozer-src
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -55,11 +61,11 @@ jobs:
             unzip \
             zip
 
-      - name: Install Buildozer (latest master) and Cython
+      - name: Install Buildozer and Cython
         run: |
           pip install --upgrade pip
-          git clone https://github.com
-          pip install ./buildozer cython==0.29.36
+          pip install ./buildozer-src cython==0.29.36
+          rm -rf ./buildozer-src
 
       - name: Build with Buildozer
         run: |
