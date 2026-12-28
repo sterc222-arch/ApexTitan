@@ -104,7 +104,86 @@ jobs:
               spec.write_text(stext, encoding="utf-8")
               print("buildozer.spec spojen na /tmp/p4a!")
           PY
+- name: Generate 16-bit Apex Titan icon & presplash
+        run: |
+          python3 - <<'PY'
+          import struct, zlib
 
+          PAL = {
+              '.': (20, 16, 28, 255),
+              ',': (30, 24, 42, 255),
+              ':': (46, 26, 42, 255),
+              ';': (76, 28, 44, 255),
+              'r': (122, 34, 50, 255),
+              'O': (14, 10, 20, 255),
+              'D': (42, 34, 56, 255),
+              'P': (72, 60, 92, 255),
+              'S': (120, 106, 144, 255),
+              'g': (176, 126, 28, 255),
+              'G': (242, 200, 68, 255),
+              'H': (254, 240, 156, 255),
+              'A': (216, 118, 52, 255),
+              'E': (242, 56, 72, 255),
+              'W': (255, 248, 236, 255),
+          }
+
+          LEFT_HALF = [
+              "................",
+              "...,,,,,,,,,,,,,",
+              "..,,,,,,,,,,,,,,",
+              "..,,,:::::::::::",
+              ".,,,,,,:::::::::",
+              ".,,,,,::::;;;;;;",
+              ".,,,,,::::;;;;OH",
+              ".,,,,::OO;O;;OGW",
+              ".,,,::OGP;GO;OAG",
+              ".,,,:OGPP;GO;OAA",
+              ".,,,:ODPPPGOrODG",
+              ".,,,:OODPGOOODEG",
+              ".,,:::OOGGOOODPG",
+              ".,::OO;;OODODPPA",
+              ".,:OGOO;OODDPPPG",
+              ".,:;OO;OODDDPPPA",
+              ".,:OGOOODDDPPPPG",
+              ".,:;OO;ODDDPPPPA",
+              ".,:OGOOODDDPPPPG",
+              ".,,;OO;;ODDDPPPA",
+              ".,,OGOO;OODDPPPG",
+              ".,,;OO;;;OODDPPA",
+              ".,,:::;;;OODDPPG",
+              ".,,,::;;;;OODPPA",
+              ".,,,:::;;;;OODPG",
+              ".,,,,:::;;;;OOGA",
+              ".,,,,::::;;;;OOO",
+              "..,,,,::::::::::",
+              "..,,,,,,,,,,,,,,",
+              "...,,,,,,,,,,,,,",
+              "................",
+              "................",
+          ]
+
+          def save_png(path, w, h, rgba_rows):
+              raw = b"".join(b"\x00" + bytes(row) for row in rgba_rows)
+              def chunk(tag, data):
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+              with open(path, "wb") as f:
+                  f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+          grid = [row + row[::-1] for row in LEFT_HALF]
+          scale = 16  # 32x32 -> 512x512
+          rows = []
+          for r in grid:
+              line = []
+              for ch in r:
+                  line.extend(PAL[ch] * scale)
+              for _ in range(scale):
+                  rows.append(line)
+
+          save_png("icon.png", 512, 512, rows)
+          save_png("presplash.png", 512, 512, rows)
+          print("Generirani 16-bit icon.png i presplash.png (512x512)!")
+          PY
       - name: Build APK
         run: yes | buildozer -v android debug
 
