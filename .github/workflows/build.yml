@@ -1,8 +1,8 @@
-name: Build APK
+name: Build Apex Titan APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -10,21 +10,15 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Checkout Buildozer
-        uses: actions/checkout@v4
-        with:
-          repository: kivy/buildozer
-          path: buildozer-src
-
-      - name: Set up Python
+      - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -34,54 +28,76 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            python3-pip \
-            build-essential \
-            git \
-            python3-dev \
-            ffmpeg \
-            libsdl2-dev \
-            libsdl2-image-dev \
-            libsdl2-mixer-dev \
-            libsdl2-ttf-dev \
-            libportmidi-dev \
-            libswscale-dev \
-            libavformat-dev \
-            libavcodec-dev \
-            zlib1g-dev \
-            libffi-dev \
-            libssl-dev \
-            autoconf \
-            automake \
-            libtool \
-            pkg-config \
-            cmake \
-            libncurses5-dev \
-            libncursesw5-dev \
-            libtinfo6 \
-            unzip \
-            zip
+            git zip unzip autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
+            cmake libffi-dev libssl-dev automake gettext lld patch
 
-      - name: Patch and Install Buildozer
+      - name: Install Buildozer & tools
         run: |
-          pip install --upgrade pip
-          python3 -c '
-          p = "buildozer-src/buildozer/targets/android.py"
-          txt = open(p).read()
+          pip install --upgrade pip buildozer cython virtualenv
+
+      - name: Prepare & patch python-for-android for Pygame (Python 3.14 fix)
+        run: |
+          git clone --branch develop --depth 1 https://github.com/kivy/python-for-android.git /tmp/p4a
+          python3 - <<'PY'
           import re
-          txt = re.sub(r"build-tools;[^\"\x27\s\)]+", "build-tools;34.0.0", txt)
-          txt = txt.replace("build-tools;{}", "build-tools;34.0.0")
-          open(p, "w").write(txt)
-          '
-          grep "build-tools;" buildozer-src/buildozer/targets/android.py
-          pip install ./buildozer-src cython==0.29.36
-          rm -rf ./buildozer-src
+          from pathlib import Path
 
-      - name: Build with Buildozer
-        run: |
-          buildozer -v android debug
+          recipe = Path("/tmp/p4a/pythonforandroid/recipes/pygame/__init__.py")
+          text = recipe.read_text(encoding="utf-8")
+
+          # 1) Digni Pygame na 2.6.1 (bolja podrška za novi Python)
+          text = re.sub(
+              r'^([ \t]*version\s*=\s*)[\'"][^\'"]+[\'"]',
+              r"\1'2.6.1'",
+              text,
+              count=1,
+              flags=re.MULTILINE,
+          )
+
+          # 2) Ubacuje SIMD blitter patch (protiv rušenja na mobitelu) i isključuje _sdl2 (rješava longintrepr.h)
+          m = re.search(
+              r'^([ \t]*)(setup_template\s*=\s*open\(.*Setup\.Android\.SDL2\.in.*?\)\.read\(\))',
+              text,
+              re.MULTILINE,
+          )
+          if m:
+              ind = m.group(1)
+              injected = (
+                  f"\n{ind}import os as _os"
+                  f'\n{ind}_simd = " ".join(f for f in ("src_c/simd_blitters_sse2.c", "src_c/simd_blitters_avx2.c") if _os.path.exists(f))'
+                  f'\n{ind}setup_template = setup_template.replace("surface src_c/surface.c", f"surface {{_simd}} src_c/surface.c") if (_simd and "simd_blitters_sse2.c" not in setup_template) else setup_template'
+                  f'\n{ind}setup_template = "\\n".join(("#" + ln if ln.lstrip().startswith("_sdl2.") else ln) for ln in setup_template.splitlines()) + "\\n"'
+              )
+              text = text[:m.end()] + injected + text[m.end():]
+              recipe.write_text(text, encoding="utf-8")
+              print("Pygame 2.6.1 + SIMD + _sdl2 fix uspješno primijenjen!")
+          else:
+              raise RuntimeError("Nije pronađena Setup.Android.SDL2.in linija u pygame receptu!")
+
+          # 3) Spoji buildozer.spec na zakrpani /tmp/p4a
+          spec = Path("buildozer.spec")
+          stext = spec.read_text(encoding="utf-8")
+          if "p4a.source_dir" not in stext:
+              if "p4a.branch" in stext:
+                  stext = re.sub(
+                      r'^([ \t]*p4a\.branch\s*=.*)$',
+                      r'\1\np4a.source_dir = /tmp/p4a',
+                      stext,
+                      count=1,
+                      flags=re.MULTILINE,
+                  )
+              else:
+                  stext = stext.replace("[app]", "[app]\np4a.source_dir = /tmp/p4a", 1)
+              spec.write_text(stext, encoding="utf-8")
+              print("buildozer.spec spojen na /tmp/p4a!")
+          PY
+
+      - name: Build APK
+        run: yes | buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: package-apk
+          name: ApexTitan-APK
           path: bin/*.apk
