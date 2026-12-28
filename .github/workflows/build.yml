@@ -34,7 +34,7 @@ jobs:
 
       - name: Install Buildozer & tools
         run: |
-          pip install --upgrade pip buildozer cython virtualenv
+          pip install --upgrade pip buildozer cython virtualenv pillow
 
       - name: Patch Buildozer (skip rc build-tools) & python-for-android (Pygame 2.6.1)
         run: |
@@ -105,85 +105,222 @@ jobs:
               print("buildozer.spec spojen na /tmp/p4a!")
           PY
 
-      - name: Generate 16-bit Apex Titan icon & presplash
+      - name: Generate 16-bit Apex Titan icon & HD presplash
         run: |
           python3 - <<'PY'
-          import struct, zlib
+          from PIL import Image, ImageDraw
 
+          CREATOR = "STERC"
+
+          # ==================== 1) MALA IKONA (icon.png, 512x512) ====================
           PAL = {
-              '.': (20, 16, 28, 255),
-              ',': (30, 24, 42, 255),
-              ':': (46, 26, 42, 255),
-              ';': (76, 28, 44, 255),
-              'r': (122, 34, 50, 255),
-              'O': (14, 10, 20, 255),
-              'D': (42, 34, 56, 255),
-              'P': (72, 60, 92, 255),
-              'S': (120, 106, 144, 255),
-              'g': (176, 126, 28, 255),
-              'G': (242, 200, 68, 255),
-              'H': (254, 240, 156, 255),
-              'A': (216, 118, 52, 255),
-              'E': (242, 56, 72, 255),
-              'W': (255, 248, 236, 255),
+              '.': (20, 16, 28, 255),  ',': (30, 24, 42, 255),  ':': (46, 26, 42, 255),
+              ';': (76, 28, 44, 255),  'r': (122, 34, 50, 255), 'O': (14, 10, 20, 255),
+              'D': (42, 34, 56, 255),  'P': (72, 60, 92, 255),  'S': (120, 106, 144, 255),
+              'g': (176, 126, 28, 255),'G': (242, 200, 68, 255),'H': (254, 240, 156, 255),
+              'A': (216, 118, 52, 255),'E': (242, 56, 72, 255), 'W': (255, 248, 236, 255),
           }
-
           LEFT_HALF = [
-              "................",
-              "...,,,,,,,,,,,,,",
-              "..,,,,,,,,,,,,,,",
-              "..,,,:::::::::::",
-              ".,,,,,,:::::::::",
-              ".,,,,,::::;;;;;;",
-              ".,,,,,::::;;;;OH",
-              ".,,,,::OO;O;;OGW",
-              ".,,,::OGP;GO;OAG",
-              ".,,,:OGPP;GO;OAA",
-              ".,,,:ODPPPGOrODG",
-              ".,,,:OODPGOOODEG",
-              ".,,:::OOGGOOODPG",
-              ".,::OO;;OODODPPA",
-              ".,:OGOO;OODDPPPG",
-              ".,:;OO;OODDDPPPA",
-              ".,:OGOOODDDPPPPG",
-              ".,:;OO;ODDDPPPPA",
-              ".,:OGOOODDDPPPPG",
-              ".,,;OO;;ODDDPPPA",
-              ".,,OGOO;OODDPPPG",
-              ".,,;OO;;;OODDPPA",
-              ".,,:::;;;OODDPPG",
-              ".,,,::;;;;OODPPA",
-              ".,,,:::;;;;OODPG",
-              ".,,,,:::;;;;OOGA",
-              ".,,,,::::;;;;OOO",
-              "..,,,,::::::::::",
-              "..,,,,,,,,,,,,,,",
-              "...,,,,,,,,,,,,,",
-              "................",
-              "................",
+              "................", "...,,,,,,,,,,,,,", "..,,,,,,,,,,,,,,", "..,,,:::::::::::",
+              ".,,,,,,:::::::::", ".,,,,,::::;;;;;;", ".,,,,,::::;;;;OH", ".,,,,::OO;O;;OGW",
+              ".,,,::OGP;GO;OAG", ".,,,:OGPP;GO;OAA", ".,,,:ODPPPGOrODG", ".,,,:OODPGOOODEG",
+              ".,,:::OOGGOOODPG", ".,::OO;;OODODPPA", ".,:OGOO;OODDPPPG", ".,:;OO;OODDDPPPA",
+              ".,:OGOOODDDPPPPG", ".,:;OO;ODDDPPPPA", ".,:OGOOODDDPPPPG", ".,,;OO;;ODDDPPPA",
+              ".,,OGOO;OODDPPPG", ".,,;OO;;;OODDPPA", ".,,:::;;;OODDPPG", ".,,,::;;;;OODPPA",
+              ".,,,:::;;;;OODPG", ".,,,,:::;;;;OOGA", ".,,,,::::;;;;OOO", "..,,,,::::::::::",
+              "..,,,,,,,,,,,,,,", "...,,,,,,,,,,,,,", "................", "................",
           ]
+          icon_low = Image.new("RGBA", (32, 32))
+          ipx = icon_low.load()
+          for y, row in enumerate(LEFT_HALF):
+              full = row + row[::-1]
+              for x, ch in enumerate(full):
+                  ipx[x, y] = PAL[ch]
+          icon_low.resize((512, 512), Image.NEAREST).save("icon.png")
 
-          def save_png(path, w, h, rgba_rows):
-              raw = b"".join(b"\x00" + bytes(row) for row in rgba_rows)
-              def chunk(tag, data):
-                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
-              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
-              with open(path, "wb") as f:
-                  f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+          # ==================== 2) VISOKOKVALITETNI 16-BIT PRESPLASH (1080x1920) ====================
+          W, H = 270, 480
+          img = Image.new("RGB", (W, H), (20, 16, 28))
+          d = ImageDraw.Draw(img)
 
-          grid = [row + row[::-1] for row in LEFT_HALF]
-          scale = 16  # 32x32 -> 512x512
-          rows = []
-          for r in grid:
-              line = []
-              for ch in r:
-                  line.extend(PAL[ch] * scale)
-              for _ in range(scale):
-                  rows.append(line)
+          GLYPHS = {
+              ' ': ("   ",)*7,
+              'A': (" ### ","#   #","#   #","#####","#   #","#   #","#   #"),
+              'B': ("#### ","#   #","#   #","#### ","#   #","#   #","#### "),
+              'C': (" ####","#    ","#    ","#    ","#    ","#    "," ####"),
+              'D': ("#### ","#   #","#   #","#   #","#   #","#   #","#### "),
+              'E': ("#####","#    ","#    ","#### ","#    ","#    ","#####"),
+              'F': ("#####","#    ","#    ","#### ","#    ","#    ","#    "),
+              'G': (" ####","#    ","#    ","# ###","#   #","#   #"," ####"),
+              'H': ("#   #","#   #","#   #","#####","#   #","#   #","#   #"),
+              'I': ("###"," # "," # "," # "," # "," # ","###"),
+              'J': ("  ###","   # ","   # ","   # ","   # ","#  # "," ##  "),
+              'K': ("#   #","#  # ","# #  ","##   ","# #  ","#  # ","#   #"),
+              'L': ("#    ","#    ","#    ","#    ","#    ","#    ","#####"),
+              'M': ("#   #","## ##","# # #","#   #","#   #","#   #","#   #"),
+              'N': ("#   #","##  #","# # #","#  ##","#   #","#   #","#   #"),
+              'O': (" ### ","#   #","#   #","#   #","#   #","#   #"," ### "),
+              'P': ("#### ","#   #","#   #","#### ","#    ","#    ","#    "),
+              'Q': (" ### ","#   #","#   #","#   #","# # #","#  # "," ## #"),
+              'R': ("#### ","#   #","#   #","#### ","# #  ","#  # ","#   #"),
+              'S': (" ####","#    ","#    "," ### ","    #","    #","#### "),
+              'T': ("#####","  #  ","  #  ","  #  ","  #  ","  #  ","  #  "),
+              'U': ("#   #","#   #","#   #","#   #","#   #","#   #"," ### "),
+              'V': ("#   #","#   #","#   #","#   #","#   #"," # # ","  #  "),
+              'W': ("#   #","#   #","#   #","#   #","# # #","## ##","#   #"),
+              'X': ("#   #","#   #"," # # ","  #  "," # # ","#   #","#   #"),
+              'Y': ("#   #","#   #"," # # ","  #  ","  #  ","  #  ","  #  "),
+              'Z': ("#####","    #","   # ","  #  "," #   ","#    ","#####"),
+              '0': (" ### ","#  ##","# # #","# # #","##  #","#   #"," ### "),
+              '1': (" # ","## "," # "," # "," # "," # ","###"),
+              '2': (" ### ","#   #","    #","  ## "," #   ","#    ","#####"),
+              '3': ("#### ","    #","    #"," ### ","    #","    #","#### "),
+              '4': ("#   #","#   #","#   #","#####","    #","    #","    #"),
+              '5': ("#####","#    ","#    ","#### ","    #","    #","#### "),
+              '6': (" ### ","#    ","#    ","#### ","#   #","#   #"," ### "),
+              '7': ("#####","    #","   # ","  #  "," #   "," #   "," #   "),
+              '8': (" ### ","#   #","#   #"," ### ","#   #","#   #"," ### "),
+              '9': (" ### ","#   #","#   #"," ####","    #","    #"," ### "),
+              ':': ("  ","  "," #","  ","  "," #","  "),
+              '.': ("  ","  ","  ","  ","  ","  "," #"),
+              '-': ("   ","   ","   ","###","   ","   ","   "),
+              '_': ("    ","    ","    ","    ","    ","    ","####"),
+              '!': (" # "," # "," # "," # "," # ","   "," # "),
+              '~': ("     ","     "," ## #","#  # ","     ","     ","     "),
+              '/': ("    #","   # ","   # ","  #  "," #   "," #   ","#    "),
+          }
+          HR_MAP = str.maketrans("ČĆŠĐŽ", "CCSDZ")
 
-          save_png("icon.png", 512, 512, rows)
-          save_png("presplash.png", 512, 512, rows)
-          print("Generirani 16-bit icon.png i presplash.png (512x512)!")
+          def text_width(txt, sc):
+              t = txt.upper().translate(HR_MAP)
+              if not t: return 0
+              return (sum(len(GLYPHS.get(c, GLYPHS[' '])[0]) + 1 for c in t) - 1) * sc
+
+          def draw_text(txt, cx, y, sc, col, sh=(10, 8, 16)):
+              t = txt.upper().translate(HR_MAP)
+              w = text_width(t, sc)
+              x = int(cx - w // 2)
+              for ox, oy, c in ((sc, sc, sh), (0, 0, col)):
+                  cur = x
+                  for ch in t:
+                      g = GLYPHS.get(ch, GLYPHS[' '])
+                      for ry, row in enumerate(g):
+                          for rx, chp in enumerate(row):
+                              if chp == '#':
+                                  d.rectangle([cur + rx*sc + ox, y + ry*sc + oy, cur + (rx+1)*sc - 1 + ox, y + (ry+1)*sc - 1 + oy], fill=c)
+                      cur += (len(g[0]) + 1) * sc
+
+          # Okvir i zlatni kutovi
+          d.rectangle([10, 14, W-11, H-15], outline=(56, 48, 70), width=1)
+          d.rectangle([13, 17, W-14, H-18], outline=(34, 28, 46), width=1)
+          for kx, ky, sx, sy in ((10,14,1,1),(W-11,14,-1,1),(10,H-15,1,-1),(W-11,H-15,-1,-1)):
+              d.line([(kx, ky), (kx + sx*16, ky)], fill=(236, 196, 72), width=2)
+              d.line([(kx, ky), (kx, ky + sy*16)], fill=(236, 196, 72), width=2)
+
+          # Sitne zvjezdice/čestice u pozadini
+          for mx, my, mc in ((34,58,(236,196,72)),(232,74,(118,204,232)),(46,120,(210,120,62)),
+                             (226,132,(242,200,68)),(32,262,(118,204,232)),(238,254,(236,196,72)),
+                             (40,350,(180,140,210)),(230,362,(210,120,62)),(54,430,(236,196,72))):
+              d.rectangle([mx, my, mx+1, my+1], fill=mc)
+
+          # Grimizni portal iza škorpiona
+          cx, cy = W // 2, 166
+          for r, col in ((84,(30,20,36)), (70,(48,22,38)), (56,(78,24,42)), (42,(116,28,46)), (28,(158,36,52)), (15,(206,56,64))):
+              d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=col)
+
+          # Kristali lijevo i desno
+          def draw_crystals(x0, y0, c_d, c_m, c_h):
+              for ox, oy, cw, ch in ((-7,2,4,12),(0,0,5,18),(7,3,4,10)):
+                  px, py = x0+ox, y0+oy
+                  poly = [(px,py-ch),(px+cw,py-ch//3),(px+cw-1,py+2),(px-cw+1,py+2),(px-cw,py-ch//3)]
+                  d.polygon(poly, fill=c_d, outline=(16,12,22))
+                  d.polygon([(px,py-ch+1),(px+cw//2,py-ch//3),(px,py+1),(px-cw+1,py-ch//3)], fill=c_m)
+                  d.line([(px,py-ch+2),(px-cw//2,py-ch//3)], fill=c_h, width=1)
+          draw_crystals(42, 226, (38,118,176), (86,192,238), (212,248,255))
+          draw_crystals(228, 226, (166,76,26), (236,144,48), (254,232,162))
+
+          # Detaljni 16-bit Apex Titan škorpion u centru
+          scx, scy = W // 2, 174
+          d.ellipse([scx-46, scy+22, scx+46, scy+42], fill=(16, 12, 22))
+
+          for side in (-1, 1):
+              for p0, p1, p2 in (
+                  ((scx+side*14, scy-8),  (scx+side*40, scy-20), (scx+side*58, scy-10)),
+                  ((scx+side*16, scy+2),  (scx+side*48, scy-6),  (scx+side*64, scy+10)),
+                  ((scx+side*15, scy+12), (scx+side*46, scy+10), (scx+side*58, scy+30)),
+                  ((scx+side*12, scy+22), (scx+side*36, scy+26), (scx+side*44, scy+44)),
+              ):
+                  d.line([p0, p1, p2], fill=(14,10,20), width=6)
+                  d.line([p0, p1], fill=(74,64,92), width=3)
+                  d.line([p1, p2], fill=(56,48,72), width=2)
+                  d.rectangle([p1[0]-2, p1[1]-2, p1[0]+2, p1[1]+2], fill=(238,144,52))
+                  d.point(p1, fill=(254,240,156))
+
+          for side in (-1, 1):
+              a0, a1 = (scx+side*13, scy-14), (scx+side*36, scy-30)
+              d.line([a0, a1], fill=(14,10,20), width=7)
+              d.line([a0, a1], fill=(74,64,92), width=4)
+              palm = [(scx+side*25,scy-28),(scx+side*44,scy-34),(scx+side*46,scy-48),(scx+side*27,scy-44)]
+              outer = [(scx+side*46,scy-46),(scx+side*46,scy-66),(scx+side*30,scy-74),(scx+side*37,scy-56),(scx+side*36,scy-46)]
+              inner = [(scx+side*27,scy-43),(scx+side*23,scy-62),(scx+side*30,scy-62),(scx+side*32,scy-45)]
+              for poly in (palm, outer, inner):
+                  d.polygon(poly, fill=(42,34,56), outline=(14,10,20))
+              d.line([(scx+side*45,scy-47),(scx+side*45,scy-65),(scx+side*31,scy-73)], fill=(242,200,68), width=2)
+              d.line([(scx+side*24,scy-61),(scx+side*29,scy-61)], fill=(254,240,156), width=1)
+              d.rectangle([a1[0]-2, a1[1]-2, a1[0]+2, a1[1]+2], fill=(242,200,68))
+
+          for i in range(6):
+              pw = 22 - i*2
+              yy = scy - 12 + i*8
+              seg = [(scx-pw, yy), (scx, yy-6), (scx+pw, yy), (scx, yy+7)]
+              d.polygon(seg, fill=(38,30,52), outline=(14,10,20))
+              d.line([(scx-pw+3, yy-1), (scx, yy-5), (scx+pw-3, yy-1)], fill=(242,200,68) if i%2==0 else (168,158,186), width=1)
+              d.rectangle([scx-2, yy-2, scx+2, yy+2], fill=(238,136,52) if i%2 else (242,200,68))
+
+          head = [(scx,scy-28),(scx+14,scy-18),(scx+10,scy-8),(scx-10,scy-8),(scx-14,scy-18)]
+          d.polygon(head, fill=(48,38,64), outline=(14,10,20))
+          d.line([(scx-9,scy-19),(scx,scy-25),(scx+9,scy-19)], fill=(242,200,68), width=1)
+          for side in (-1, 1):
+              d.rectangle([scx+side*6-1, scy-18, scx+side*6+1, scy-16], fill=(248,54,68))
+              d.point((scx+side*6, scy-18), fill=(255,248,236))
+
+          tail = [(scx,scy+30),(scx+7,scy+16),(scx+9,scy-2),(scx+5,scy-22),(scx+1,scy-42),(scx,scy-56)]
+          d.line(tail, fill=(14,10,20), width=8)
+          d.line(tail, fill=(92,44,40), width=5)
+          d.line(tail, fill=(238,136,52), width=2)
+          d.ellipse([scx-5, scy-64, scx+5, scy-54], fill=(242,200,68), outline=(14,10,20))
+          d.rectangle([scx-2, scy-62, scx+2, scy-58], fill=(254,248,214))
+          d.line([(scx, scy-64), (scx, scy-76)], fill=(254,248,232), width=2)
+
+          # ==================== NASLOV, KREATOR I LOADING BAR ====================
+          d.rectangle([26, 266, W-26, 308], fill=(12, 9, 18))
+          d.rectangle([24, 263, W-28, 305], fill=(44, 38, 58), outline=(124, 114, 142), width=2)
+          d.line([(26, 265), (W-30, 265)], fill=(90, 80, 112), width=1)
+          draw_text("APEX TITAN", W // 2, 274, 3, (244, 236, 214))
+
+          draw_text("~ 16-BIT TERRARIUM ~", W // 2, 316, 2, (216, 126, 62))
+
+          credit_txt = f"GAME BY: {CREATOR}"
+          csc = 2 if text_width(credit_txt, 2) <= 212 else 1
+          cbw = min(226, text_width(credit_txt, csc) + 22)
+          cbx0, cbx1 = W//2 - cbw//2, W//2 + cbw//2
+          d.rectangle([cbx0+2, 350, cbx1+2, 376], fill=(10, 8, 16))
+          d.rectangle([cbx0, 348, cbx1, 374], fill=(34, 28, 44), outline=(236, 196, 72), width=1)
+          draw_text(credit_txt, W // 2, 354 if csc == 2 else 358, csc, (248, 224, 112))
+
+          draw_text("LOADING...", W // 2, 404, 2, (196, 188, 210))
+          bx0, bx1, by0, by1 = 44, W - 44, 424, 436
+          d.rectangle([bx0, by0, bx1, by1], fill=(28, 22, 36), outline=(116, 106, 134), width=1)
+          seg_w = (bx1 - bx0 - 12) // 6
+          for si in range(4):
+              sx0 = bx0 + 3 + si * (seg_w + 2)
+              d.rectangle([sx0, by0+2, sx0+seg_w, by1-2], fill=(216, 124, 58) if si < 3 else (242, 200, 68))
+              d.rectangle([sx0, by0+2, sx0+seg_w, by0+4], fill=(252, 224, 132))
+
+          draw_text("V1.0", W // 2, 448, 1, (108, 100, 124))
+
+          img.resize((1080, 1920), Image.NEAREST).save("presplash.png")
+          print(f"Generirani icon.png (512x512) i HD presplash.png (1080x1920) · GAME BY: {CREATOR}")
           PY
 
       - name: Build APK
