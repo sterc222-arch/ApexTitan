@@ -104,7 +104,8 @@ jobs:
               spec.write_text(stext, encoding="utf-8")
               print("buildozer.spec spojen na /tmp/p4a!")
           PY
-- name: Generate 16-bit Apex Titan icon & presplash
+
+      - name: Generate 16-bit Apex Titan icon & presplash
         run: |
           python3 - <<'PY'
           import struct, zlib
@@ -184,6 +185,7 @@ jobs:
           save_png("presplash.png", 512, 512, rows)
           print("Generirani 16-bit icon.png i presplash.png (512x512)!")
           PY
+
       - name: Build APK
         run: yes | buildozer -v android debug
 
