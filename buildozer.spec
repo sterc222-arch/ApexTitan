@@ -14,13 +14,13 @@ requirements = python3,pygame,pyjnius
 orientation = portrait
 fullscreen = 1
 
-# Ako imas ikonu / splash, stavi datoteke uz main.py i makni '#'
-#icon.filename = %(source.dir)s/icon.png
+# Ikona: icon.png mora biti pored main.py. Za splash sliku dodaj presplash.png i makni # ispod
+icon.filename = %(source.dir)s/icon.png
 #presplash.filename = %(source.dir)s/presplash.png
 android.presplash_color = #1A1720
 
 android.permissions = VIBRATE
-android.api = 34
+android.api = 33
 android.minapi = 24
 android.ndk = 25b
 android.ndk_api = 24
@@ -29,8 +29,8 @@ android.archs = arm64-v8a
 android.accept_sdk_license = True
 android.allow_backup = True
 
-# Fiksirana verzija: novije dolaze s Pythonom 3.14, na kojem se njihov pygame ne slaze
-p4a.branch = v2024.01.21
+# Fiksirana verzija s Pythonom 3.10: pygame 2.1.0 iz ovog recepta ne kompajlira se na 3.11+
+p4a.branch = v2023.09.16
 p4a.bootstrap = sdl2
 
 [buildozer]
