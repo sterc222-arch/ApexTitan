@@ -15,7 +15,7 @@ orientation = portrait
 fullscreen = 1
 
 # Ikona: icon.png mora biti pored main.py. Za splash sliku dodaj presplash.png i makni # ispod
-icon.filename = %(source.dir)s/icon.png
+icon.filename = %(source.dir)s/Icon.png
 #presplash.filename = %(source.dir)s/presplash.png
 android.presplash_color = #1A1720
 
