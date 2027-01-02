@@ -8,6 +8,49 @@ import array
 import colorsys
 import time
 
+# ==================== CRASH REPORT (privremeno, za trazenje greske) ====================
+import faulthandler, traceback
+
+def _setup_crash_report():
+    base = os.environ.get("ANDROID_PRIVATE") or os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(base, "crash_report.txt")
+    old = ""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f: old = f.read().strip()
+    except Exception: pass
+    if old:
+        try:
+            pygame.init()
+            scr = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+            w, h = scr.get_size()
+            font = pygame.font.Font(None, max(24, w // 30))
+            lines = ["GRESKA - napravi screenshot pa dodirni ekran", ""]
+            for raw in old.splitlines()[-30:]:
+                while raw:
+                    lines.append(raw[:64]); raw = raw[64:]
+            scr.fill((0, 0, 0))
+            y = h // 12
+            for line in lines[:2] + lines[2:][-40:]:
+                scr.blit(font.render(line, True, (255, 255, 255)), (w // 40, y))
+                y += font.get_linesize()
+            pygame.display.flip()
+            shown = time.time(); waiting = True
+            while waiting:
+                for ev in pygame.event.get():
+                    if ev.type in (pygame.MOUSEBUTTONDOWN, pygame.QUIT) and time.time() - shown > 1.5: waiting = False
+                time.sleep(0.05)
+        except Exception: pass
+    try:
+        log = open(path, "w", encoding="utf-8")
+        faulthandler.enable(file=log)
+        def hook(etype, value, tb):
+            traceback.print_exception(etype, value, tb, file=log); log.flush()
+            traceback.print_exception(etype, value, tb)
+        sys.excepthook = hook
+    except Exception: pass
+
+_setup_crash_report()
+
 # ==================== PATHS, SETTINGS & SAVE SYSTEM ====================
 def _get_base_data_dir():
     ap = os.environ.get("ANDROID_PRIVATE")
