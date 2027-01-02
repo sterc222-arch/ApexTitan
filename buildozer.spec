@@ -1,42 +1,37 @@
 [app]
-
-# Podaci o igri
 title = Apex Titan
 package.name = apextitan
 package.domain = org.apextitan
-
-# Izvorni kod (tvoja igra je 100% proceduralna + opcionalni menu_bg.png)
-source.dir = .
-source.include_exts = py,png,jpg,json
-
-# Verzija
 version = 1.0
 
-# Biblioteke koje tvoj main.py stvarno koristi (pygame + pyjnius za save i vibraciju)
+source.dir = .
+source.include_exts = py,png,jpg,jpeg,webp
+source.exclude_dirs = .git,.github,.buildozer,bin
+
+# Igra ne treba numpy ni druge pakete; pyjnius je za vibraciju, kontroler i screenshot
 requirements = python3,pygame,pyjnius
 
-# Portret i puni ekran
 orientation = portrait
 fullscreen = 1
 
-icon.filename = %(source.dir)s/icon.png
-presplash.filename = %(source.dir)s/presplash.png
-android.presplash_color = #14101c
+# Ako imas ikonu / splash, stavi datoteke uz main.py i makni '#'
+#icon.filename = %(source.dir)s/icon.png
+#presplash.filename = %(source.dir)s/presplash.png
+android.presplash_color = #1A1720
 
-# --- ANDROID POSTAVKE ---
-# VIBRATE je obavezno da rade 3 razine vibracije (haptics) na mobitelu!
 android.permissions = VIBRATE
-android.api = 36
+android.api = 34
 android.minapi = 24
-android.ndk = 29
+android.ndk = 25b
 android.ndk_api = 24
-android.accept_sdk_license = True
+# Za starije 32-bitne mobitele dodaj: , armeabi-v7a
 android.archs = arm64-v8a
+android.accept_sdk_license = True
 android.allow_backup = True
 
-# SDL2 bootstrap (omogućava Pygame + org.kivy.android.PythonActivity) i develop grana p4a
+# Fiksirana verzija: novije dolaze s Pythonom 3.14, na kojem se njihov pygame ne slaze
+p4a.branch = v2024.01.21
 p4a.bootstrap = sdl2
-p4a.branch = develop
 
 [buildozer]
 log_level = 2
